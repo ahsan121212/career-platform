@@ -19,7 +19,8 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@reactive-resume/*": ["./src/resumv/vendor/reactive-resume/*"]
     }
   },
   "include": [

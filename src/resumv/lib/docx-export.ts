@@ -118,10 +118,35 @@ export async function createDocx(data: ResumeData): Promise<Blob> {
         ? data.sections[id as keyof ResumeData["sections"]]
         : data.customSections.find((s) => s.id === id);
     if (!section || section.hidden) continue;
-    const visible = section.items.filter((i) => !i.hidden) as Record<
-      string,
-      any
-    >[];
+    const visible = section.items.filter((i) => !i.hidden) as {
+      company?: string;
+      school?: string;
+      name?: string;
+      title?: string;
+      language?: string;
+      network?: string;
+      organization?: string;
+      position?: string;
+      degree?: string;
+      area?: string;
+      period?: string;
+      location?: string;
+      date?: string;
+      issuer?: string;
+      awarder?: string;
+      publisher?: string;
+      fluency?: string;
+      proficiency?: string;
+      username?: string;
+      phone?: string;
+      email?: string;
+      grade?: string;
+      keywords?: string[];
+      description?: string;
+      content?: string;
+      website?: { url: string; label?: string };
+      roles?: { hidden?: boolean; position?: string; period?: string; description?: string }[];
+    }[];
     if (!visible.length) continue;
     if (section.showHeading !== false)
       children.push(

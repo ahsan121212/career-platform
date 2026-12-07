@@ -321,10 +321,10 @@ export function htmlToMarkdown(html: string): string {
 	if (!html) return "";
 
 	return html
-		.replace(/<a[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gis, (_m, url, inner) => `[${stripTags(inner)}](${url})`)
-		.replace(/<(strong|b)>(.*?)<\/\1>/gis, "**$2**")
-		.replace(/<(em|i)>(.*?)<\/\1>/gis, "_$2_")
-		.replace(/<li[^>]*>(.*?)<\/li>/gis, (_m, inner) => `- ${stripTags(inner).trim()}\n`)
+		.replace(/<a[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, (_m, url, inner) => `[${stripTags(inner)}](${url})`)
+		.replace(/<(strong|b)>([\s\S]*?)<\/\1>/gi, "**$2**")
+		.replace(/<(em|i)>([\s\S]*?)<\/\1>/gi, "_$2_")
+		.replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_m, inner) => `- ${stripTags(inner).trim()}\n`)
 		.replace(/<br\s*\/?>/gi, "\n")
 		.replace(/<\/(p|div|h[1-6]|ul|ol)>/gi, "\n\n")
 		.replace(/<[^>]+>/g, "")

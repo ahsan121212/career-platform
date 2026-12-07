@@ -1,4 +1,5 @@
 import { createRoleResume } from "../../lib/role-resume";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -55,6 +56,7 @@ import {
   exportText,
   textToHtml,
   type ResumeData,
+  type SavedResume,
 } from "../../lib/resume-model";
 import { reactiveTemplates } from "../../data/templates";
 import { examples } from "../../data/content";
@@ -66,6 +68,37 @@ import RichText from "./RichText";
 import "../../styles/builder.css";
 
 type SectionKey = keyof ResumeData["sections"];
+type EditableItem = {
+  id: string;
+  hidden: boolean;
+  website?: { url: string; label: string; inlineLink?: boolean };
+  description?: string;
+  content?: string;
+  level?: number;
+  company?: string;
+  school?: string;
+  name?: string;
+  title?: string;
+  language?: string;
+  network?: string;
+  organization?: string;
+  position?: string;
+  degree?: string;
+  area?: string;
+  grade?: string;
+  location?: string;
+  period?: string;
+  proficiency?: string;
+  fluency?: string;
+  username?: string;
+  awarder?: string;
+  date?: string;
+  issuer?: string;
+  publisher?: string;
+  phone?: string;
+  keywords?: string[];
+  [key: string]: unknown;
+};
 const icons: Record<string, typeof UserRound> = {
   basics: UserRound,
   summary: FileText,
@@ -266,75 +299,90 @@ export default function ResumeBuilder({
     msgTimer.current = setTimeout(() => setMessage(""), 5000);
   }, []);
   useEffect(() => {
-    try {
-      const params = new URLSearchParams(location.search);
-      const docs = readStorage();
-      const existing =
-        docs.find((d) => d.id === params.get("id") && d.kind !== 'letter') ||
-        (!params.has("id") &&
-        !params.has("new") &&
-        !params.has("template") &&
-        !params.has("example")
-          ? docs
-              .filter((d) => d.kind !== 'letter')
-              .sort((a, b) =>
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      try {
+        const params = new URLSearchParams(location.search);
+        const docs = readStorage().filter(
+          (d): d is SavedResume => d.kind !== "letter",
+        );
+        const existing =
+          docs.find((d) => d.id === params.get("id")) ||
+          (!params.has("id") &&
+          !params.has("new") &&
+          !params.has("template") &&
+          !params.has("example")
+            ? docs.sort((a, b) =>
                 String(b.updated).localeCompare(String(a.updated)),
               )[0]
-          : null);
-      let d: ResumeData;
-      let name: string;
-      let documentId: string;
-      if (existing) {
-        d = sanitizeResume(existing.reactive);
-        const previousLayout = JSON.stringify(d);
-        flowResumeSections(d);
-        dirty.current = previousLayout !== JSON.stringify(d);
-        name = existing.title;
-        documentId = existing.id;
-        setSaveStatus(dirty.current ? "Updating layout…" : "All changes saved");
-      } else {
-        const blank = params.has("new");
-        d = blank ? newResume() : sampleResume();
-        name = blank
-          ? `Untitled ${kind === "cv" ? "CV" : "resume"}`
-          : "Sample resume";
-        documentId = makeId();
-        setSample(!blank);
-        const template = params.get("template");
-        if (template) {
-          d = createTemplateResume(template, blank);
-          name = `${reactiveTemplates.find(t => t.id === d.metadata.template)!.name} resume`;
-        }
-        const example = examples.find((e) => e.slug === params.get("example"));
-        if (example) {
-          d = createRoleResume(example.slug, params.get("preset") === "blank");
+            : null);
+        let d: ResumeData;
+        let name: string;
+        let documentId: string;
+        if (existing) {
+          d = sanitizeResume(existing.reactive);
+          const previousLayout = JSON.stringify(d);
+          flowResumeSections(d);
+          dirty.current = previousLayout !== JSON.stringify(d);
+          name = existing.title;
+          documentId = existing.id;
+          setSaveStatus(
+            dirty.current ? "Updating layout…" : "All changes saved",
+          );
+        } else {
+          const blank = params.has("new");
+          d = blank ? newResume() : sampleResume();
+          name = blank
+            ? `Untitled ${kind === "cv" ? "CV" : "resume"}`
+            : "Sample resume";
+          documentId = makeId();
+          setSample(!blank);
+          const template = params.get("template");
           if (template) {
-            const design = newResume(template);
-            d.metadata.template = design.metadata.template;
-            d.metadata.design.colors.primary = design.metadata.design.colors.primary;
+            d = createTemplateResume(template, blank);
+            name = `${reactiveTemplates.find((t) => t.id === d.metadata.template)!.name} resume`;
           }
-          name = `${example.title} resume`;
-          setSample(params.get("preset") !== "blank");
+          const example = examples.find(
+            (e) => e.slug === params.get("example"),
+          );
+          if (example) {
+            d = createRoleResume(
+              example.slug,
+              params.get("preset") === "blank",
+            );
+            if (template) {
+              const design = newResume(template);
+              d.metadata.template = design.metadata.template;
+              d.metadata.design.colors.primary =
+                design.metadata.design.colors.primary;
+            }
+            name = `${example.title} resume`;
+            setSample(params.get("preset") !== "blank");
+          }
         }
+        setData(d);
+        setId(documentId);
+        setTitle(name);
+        setReady(true);
+        if (params.has("id") && !existing)
+          notify("Document not found. A new draft has been opened.");
+      } catch (e) {
+        setFatal(
+          "Your saved document could not be opened. Your original browser data has been left untouched. Import a valid backup or return to My documents.",
+        );
+        console.error(e);
       }
-      setData(d);
-      setId(documentId);
-      setTitle(name);
-      setReady(true);
-      if (params.has("id") && !existing)
-        notify("Document not found. A new draft has been opened.");
-    } catch (e) {
-      setFatal(
-        "Your saved document could not be opened. Your original browser data has been left untouched. Import a valid backup or return to My documents.",
-      );
-      console.error(e);
-    }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [kind, notify]);
   useEffect(() => {
     if (!data || !ready) return;
     latest.current = { data, title, id };
     if (!dirty.current) return;
-    setSaveStatus("Saving…");
+    const statusTimer = setTimeout(() => setSaveStatus("Saving…"), 0);
     const timer = setTimeout(() => {
       try {
         writeResume(data, id, title, kind);
@@ -352,7 +400,10 @@ export default function ResumeBuilder({
         );
       }
     }, 500);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(statusTimer);
+      clearTimeout(timer);
+    };
   }, [data, title, id, ready, kind, notify]);
   useEffect(() => {
     const flush = () => {
@@ -378,22 +429,25 @@ export default function ResumeBuilder({
       window.removeEventListener("beforeunload", leave);
     };
   }, [kind]);
-  const update = (fn: (draft: ResumeData) => void, checkpoint = false) => {
-    if (!data) return;
-    const now = Date.now();
-    if (checkpoint || now - snapshotTime.current > 650) {
-      past.current.push(structuredClone(data));
-      if (past.current.length > 50) past.current.shift();
-      snapshotTime.current = now;
-    }
-    future.current = [];
-    setHistoryCount(past.current.length);
-    setFutureCount(0);
-    const next = structuredClone(data);
-    fn(next);
-    dirty.current = true;
-    setData(next);
-  };
+  const update = useCallback(
+    (fn: (draft: ResumeData) => void, checkpoint = false) => {
+      if (!data) return;
+      const now = Date.now();
+      if (checkpoint || now - snapshotTime.current > 650) {
+        past.current.push(structuredClone(data));
+        if (past.current.length > 50) past.current.shift();
+        snapshotTime.current = now;
+      }
+      future.current = [];
+      setHistoryCount(past.current.length);
+      setFutureCount(0);
+      const next = structuredClone(data);
+      fn(next);
+      dirty.current = true;
+      setData(next);
+    },
+    [data],
+  );
   const undo = () => {
     if (!data || !past.current.length) return;
     future.current.push(data);
@@ -545,7 +599,7 @@ export default function ResumeBuilder({
       <div className="builder-error">
         <h1>Let’s protect your work.</h1>
         <p>{fatal}</p>
-        <a href="/dashboard/cv-builder">Return to My documents</a>
+        <Link href="/dashboard/cv-builder">Return to My documents</Link>
       </div>
     );
   if (!data)
@@ -573,15 +627,20 @@ export default function ResumeBuilder({
       : active in d.sections
         ? d.sections[active as SectionKey]
         : d.customSections.find((s) => s.id === active)!;
-  const itemType = custom ? (section as any)?.type : active;
+  const itemType = custom
+    ? section && "type" in section
+      ? section.type
+      : active
+    : active;
   const items =
-    section && "items" in section
-      ? (section.items as Record<string, any>[])
-      : [];
+    section && "items" in section ? (section.items as EditableItem[]) : [];
+  const getSectionItems = (d: ResumeData): EditableItem[] => {
+    const s = changeSection(d);
+    return ("items" in s ? s.items : []) as EditableItem[];
+  };
   const editItem = (index: number, key: string, value: unknown) =>
     update((d) => {
-      const s = changeSection(d) as any;
-      s.items[index][key] = value;
+      getSectionItems(d)[index][key] = value;
     });
   const sectionLinks = [
     "basics",
@@ -607,14 +666,16 @@ export default function ResumeBuilder({
     >
       <header className="builder-topbar">
         <div className="builder-identity">
-          <a
+          <Link
             className="back-docs"
             href="/dashboard/cv-builder"
             aria-label="Back to Career Companion CV Builder"
           >
             <ArrowLeft size={19} />
-          </a>
-          <a className="builder-logo" href="/dashboard/cv-builder">Career Companion</a>
+          </Link>
+          <Link className="builder-logo" href="/dashboard/cv-builder">
+            Career Companion
+          </Link>
           <span className="top-separator" />
           <input
             className="document-title-input"
@@ -860,24 +921,24 @@ export default function ResumeBuilder({
                       e.target.value = "";
                     }}
                   />
-                  {[
-                    ["name", "Full name", "Alex Morgan"],
-                    ["headline", "Headline", "Senior Product Designer"],
-                    ["email", "Email", "alex@example.com"],
-                    ["phone", "Phone", "+1 (415) 555-0128"],
-                    ["location", "Location", "San Francisco, CA"],
-                  ].map(([key, label, placeholder]) => (
+                  {(
+                    [
+                      ["name", "Full name", "Alex Morgan"],
+                      ["headline", "Headline", "Senior Product Designer"],
+                      ["email", "Email", "alex@example.com"],
+                      ["phone", "Phone", "+1 (415) 555-0128"],
+                      ["location", "Location", "San Francisco, CA"],
+                    ] as const
+                  ).map(([key, label, placeholder]) => (
                     <Field
                       key={key}
                       label={label}
-                      value={String(
-                        data.basics[key as keyof typeof data.basics] || "",
-                      )}
+                      value={String(data.basics[key] || "")}
                       placeholder={placeholder}
                       type={key === "email" ? "email" : "text"}
                       onChange={(value) =>
                         update((d) => {
-                          (d.basics as any)[key] = value;
+                          d.basics[key] = value;
                         })
                       }
                     />
@@ -1010,7 +1071,10 @@ export default function ResumeBuilder({
                                       value={
                                         Array.isArray(item[key])
                                           ? item[key].join(", ")
-                                          : item[key] || ""
+                                          : typeof item[key] === "string" ||
+                                              typeof item[key] === "number"
+                                            ? item[key]
+                                            : ""
                                       }
                                       onChange={(v) =>
                                         editItem(
@@ -1072,8 +1136,7 @@ export default function ResumeBuilder({
                                     disabled={i === 0}
                                     onClick={() =>
                                       update((d) => {
-                                        const list = (changeSection(d) as any)
-                                          .items;
+                                        const list = getSectionItems(d);
                                         [list[i - 1], list[i]] = [
                                           list[i],
                                           list[i - 1],
@@ -1089,8 +1152,7 @@ export default function ResumeBuilder({
                                     disabled={i === items.length - 1}
                                     onClick={() =>
                                       update((d) => {
-                                        const list = (changeSection(d) as any)
-                                          .items;
+                                        const list = getSectionItems(d);
                                         [list[i], list[i + 1]] = [
                                           list[i + 1],
                                           list[i],
@@ -1105,14 +1167,10 @@ export default function ResumeBuilder({
                                     aria-label="Duplicate entry"
                                     onClick={() =>
                                       update((d) => {
-                                        (changeSection(d) as any).items.splice(
-                                          i + 1,
-                                          0,
-                                          {
-                                            ...structuredClone(item),
-                                            id: makeId(),
-                                          },
-                                        );
+                                        getSectionItems(d).splice(i + 1, 0, {
+                                          ...structuredClone(item),
+                                          id: makeId(),
+                                        });
                                       }, true)
                                     }
                                   >
@@ -1141,10 +1199,7 @@ export default function ResumeBuilder({
                                     aria-label="Remove entry"
                                     onClick={() => {
                                       update((d) => {
-                                        (changeSection(d) as any).items.splice(
-                                          i,
-                                          1,
-                                        );
+                                        getSectionItems(d).splice(i, 1);
                                       }, true);
                                       notify(
                                         "Entry removed. Use Undo to restore it.",
@@ -1164,7 +1219,7 @@ export default function ResumeBuilder({
                         onClick={() => {
                           const item = emptyItem(itemType);
                           update((d) => {
-                            (changeSection(d) as any).items.push(item);
+                            getSectionItems(d).push(item);
                           }, true);
                           setExpanded(item.id);
                         }}
@@ -1502,7 +1557,7 @@ export default function ResumeBuilder({
                     value={data.metadata.design.level.type}
                     onChange={(e) =>
                       update((d) => {
-                        d.metadata.design.level.type = e.target.value as any;
+                        d.metadata.design.level.type = e.target.value as ResumeData["metadata"]["design"]["level"]["type"];
                       }, true)
                     }
                   >

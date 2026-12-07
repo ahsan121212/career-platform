@@ -1,3 +1,4 @@
+export const instant = false;
 
 import React from "react";
 import { redirect, notFound } from "next/navigation";
