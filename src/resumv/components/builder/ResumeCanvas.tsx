@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import type { ResumeData } from "../../lib/resume-model";
 import { exportText } from "../../lib/resume-model";
 import { LoaderCircle, AlertCircle } from "lucide-react";
@@ -31,18 +32,21 @@ export default function ResumeCanvas({
   const seq = useRef(0);
   const onBlobRef = useRef(onBlob);
   const onStatusRef = useRef(onStatus);
-  onBlobRef.current = onBlob;
-  onStatusRef.current = onStatus;
+  useEffect(() => {
+    onBlobRef.current = onBlob;
+    onStatusRef.current = onStatus;
+  });
   useEffect(() => {
     const version = ++seq.current;
     let disposed = false;
-    setBusy(true);
-    setError("");
-    onBlobRef.current(null);
-    onStatusRef.current("Updating preview");
-    let pdf: any;
-    let loadingTask: any;
+    let pdf: PDFDocumentProxy | undefined;
+    let loadingTask: PDFDocumentLoadingTask | undefined;
     const timeout = setTimeout(async () => {
+      if (disposed || version !== seq.current) return;
+      setBusy(true);
+      setError("");
+      onBlobRef.current(null);
+      onStatusRef.current("Updating preview");
       try {
         const blob = await renderPdf(structuredClone(data));
         if (disposed || version !== seq.current) return;

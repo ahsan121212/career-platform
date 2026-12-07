@@ -131,7 +131,27 @@ export function sampleResume(): ResumeData {
   flowResumeSections(d);
   return parseResumeData(d);
 }
-export function emptyItem(section: string): Record<string, any> {
+export type StoredDocument =
+  | SavedResume
+  | {
+      id: string;
+      kind: "letter";
+      title?: string;
+      updated?: string;
+      [key: string]: unknown;
+    };
+export type BaseResumeItem = {
+  id: string;
+  hidden: boolean;
+  website: { url: string; label: string; inlineLink: boolean };
+  description: string;
+  [key: string]: unknown;
+};
+export function emptyItem<K extends keyof ResumeData["sections"]>(
+  section: K,
+): ResumeData["sections"][K]["items"][number];
+export function emptyItem(section: string): BaseResumeItem;
+export function emptyItem(section: string): BaseResumeItem {
   const base = {
     id: crypto.randomUUID(),
     hidden: false,
@@ -190,8 +210,15 @@ export function sanitizeResume(input: unknown): ResumeData {
   for (const section of [...Object.values(d.sections), ...d.customSections]) {
     if (section.items.length > 100)
       throw Error("A section can contain at most 100 entries.");
-    for (const item of section.items as Record<string, any>[]) {
-      for (const key of ["description", "content", "recipient"])
+    for (const item of section.items as {
+      description?: string;
+      content?: string;
+      recipient?: string;
+      website?: { url: string };
+      roles?: { description: string }[];
+      [key: string]: unknown;
+    }[]) {
+      for (const key of ["description", "content", "recipient"] as const)
         if (typeof item[key] === "string") item[key] = cleanHtml(item[key]);
       if (item.website) item.website.url = safeUrl(item.website.url);
       if (item.roles)
@@ -250,7 +277,7 @@ export function saveEnvelope(
     reactive: data,
   };
 }
-export function readStorage(): Record<string, any>[] {
+export function readStorage(): StoredDocument[] {
   const raw = localStorage.getItem(STORAGE_KEY);
   if (!raw) return [];
   const docs = JSON.parse(raw);

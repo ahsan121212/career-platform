@@ -327,7 +327,7 @@ export function expandShorthand(property: string, value: string): readonly [prop
 			const components = borderComponents(value);
 			return (
 				components?.flatMap(([component, componentValue]) =>
-					sides.map((side) => [`border-${side}-${component}`, componentValue] as const),
+					sides.map((side) => [`border-${side}-${component}`, componentValue] as [string, string]),
 				) ?? null
 			);
 		}

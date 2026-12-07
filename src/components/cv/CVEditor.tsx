@@ -280,7 +280,7 @@ export function CVEditor({ initialCV }: CVEditorProps) {
   const addAdditionalSection = () => {
     const newSection: CVAdditionalSection = {
       id: createCVItemId(),
-      type: "custom",
+      type: "Custom",
       title: "Additional Information",
       items: [],
     };
@@ -332,11 +332,11 @@ export function CVEditor({ initialCV }: CVEditorProps) {
       additional_sections: current.additional_sections.map((section) =>
         section.id === sectionId
           ? {
-              ...section,
-              items: section.items.map((item) =>
-                item.id === itemId ? { ...item, ...updates } : item
-              ),
-            }
+            ...section,
+            items: section.items.map((item) =>
+              item.id === itemId ? { ...item, ...updates } : item
+            ),
+          }
           : section
       ),
     }));
@@ -465,11 +465,10 @@ export function CVEditor({ initialCV }: CVEditorProps) {
                     key={id}
                     type="button"
                     onClick={() => setTemplate(id)}
-                    className={`rounded-lg border px-3 py-3 text-sm font-medium transition ${
-                      template === id
+                    className={`rounded-lg border px-3 py-3 text-sm font-medium transition ${template === id
                         ? "border-indigo-500 bg-indigo-50 text-indigo-700"
                         : "border-slate-200 text-slate-600 hover:border-slate-300"
-                    }`}
+                      }`}
                   >
                     {label}
                   </button>
@@ -506,11 +505,10 @@ export function CVEditor({ initialCV }: CVEditorProps) {
                   key={section.id}
                   type="button"
                   onClick={() => setActiveSection(section.id)}
-                  className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition ${
-                    activeSection === section.id
+                  className={`shrink-0 rounded-lg px-3 py-2 text-xs font-medium transition ${activeSection === section.id
                       ? "bg-indigo-600 text-white"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                  }`}
+                    }`}
                 >
                   {section.label}
                 </button>

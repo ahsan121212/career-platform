@@ -1,6 +1,3 @@
-/// <reference path="./css-tree.d.ts" />
-/// <reference path="./specificity.d.ts" />
-
 export type { SemanticCssCompilerDiagnosticCode } from "./diagnostics";
 export type { PropertyDefinition, PropertyRegistry } from "./registry/properties";
 export type { SemanticNodeDefinition, SemanticRegistry } from "./registry/semantic";

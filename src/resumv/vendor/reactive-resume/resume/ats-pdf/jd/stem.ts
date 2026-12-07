@@ -1,4 +1,3 @@
-/// <reference path="./wink-porter2-stemmer.d.ts" />
 import porter2 from "wink-porter2-stemmer";
 import { SKILL_SURFACE_FORMS } from "./aliases";
 
